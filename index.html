@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Photo Studio Multi-Tab</title>
+    <!-- Muat Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Muat Font Awesome untuk ikon --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .container-card {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background-color: white;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border-radius: 16px;
+        }
+        .upload-area {
+            border: 2px dashed #a0aec0;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: #4299e1;
+            background-color: #ebf8ff;
+        }
+        .loading-ring {
+            border-top-color: #4299e1;
+            border-right-color: transparent;
+            border-bottom-color: #4299e1;
+            border-left-color: #4299e1;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .tooltip-text {
+            white-space: nowrap;
+            z-index: 10;
+        }
+        #lightbox {
+            cursor: pointer;
+        }
+        #lightbox-image {
+            max-height: 90vh;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="container-card">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">
+            AI Photo Studio
+        </h1>
+
+        <!-- TAB NAVIGATION -->
+        <div class="border-b border-gray-200 mb-6">
+            <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                <button
+                    id="tab-button-generator"
+                    onclick="switchTab('generator')"
+                    class="tab-button inline-flex items-center px-4 py-3 border-b-2 font-medium text-lg leading-5 whitespace-nowrap transition duration-150 ease-in-out"
+                >
+                    <i class="fas fa-camera-retro mr-2"></i>
+                    Generator Foto Produk AI
+                </button>
+                <button
+                    id="tab-button-tools"
+                    onclick="switchTab('tools')"
+                    class="tab-button inline-flex items-center px-4 py-3 border-b-2 font-medium text-lg leading-5 whitespace-nowrap transition duration-150 ease-in-out"
+                >
+                    <i class="fas fa-tools mr-2"></i>
+                    Alat Tambahan
+                </button>
+            </nav>
+        </div>
+
+        <!-- TAB CONTENT CONTAINER -->
+        <div id="tab-content-container">
+            
+            <!-- TAB 1: GENERATOR FOTO PRODUK AI (Konten Sebelumnya) -->
+            <div id="tab-generator" class="tab-content">
+                <p class="text-center text-gray-600 mb-8">Unggah foto produk Anda dan biarkan AI mengubahnya menjadi 4 bidikan berkualitas studio.</p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- KOLOM KIRI: Input & Kontrol Utama -->
+                    <div class="space-y-6">
+                        <div class="p-4 bg-gray-50 rounded-lg shadow-inner">
+                            <label for="file-upload" class="block text-lg font-semibold text-gray-700 mb-3">1. Unggah Foto Produk Anda</label>
+                            <div id="upload-zone" class="upload-area p-8 text-center cursor-pointer rounded-lg">
+                                <input id="file-upload" type="file" accept="image/*" class="hidden" onchange="handleFileChange(event)">
+                                <label for="file-upload" class="cursor-pointer">
+                                    <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-2"></i>
+                                    <p class="text-gray-500 font-medium">Klik untuk unggah atau seret & lepas</p>
+                                    <p class="text-sm text-gray-400">(Format: JPG, PNG, Max 5MB)</p>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-gray-50 rounded-lg shadow-inner">
+                            <label for="style-select" class="block text-lg font-semibold text-gray-700 mb-3">2. Pilih Gaya Fotografi</label>
+                            <select id="style-select" onchange="updateStyleInput()" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150 mb-3">
+                                <option value="" disabled selected>-- Pilih salah satu gaya, atau Gaya Kustom --</option>
+                                <!-- GAYA YANG SUDAH ADA -->
+                                <option value="flat lay product photo with organized props, taken from a direct overhead perspective, bright natural light.">Flat Lay (Dari Atas) - Untuk Komposisi</option>
+                                <option value="rustic and natural product photo, warm lighting, wooden textures, leaves or organic elements as props, earthy tones.">Natural & Organik - Untuk Produk Alami</option>
+                                <option value="vintage aesthetic product photography, low saturation, grainy texture, soft focus, retro filter.">Vintage & Retro - Untuk Estetika Klasik</option>
+                                <option value="minimalist product photo on a solid color background with soft shadows, high key lighting, focus on detail.">Minimalis & Bersih (Latar Putih)</option>
+                                <option value="dark and moody product photography, dramatic lighting, rich colors, shallow depth of field, suitable for luxury goods.">Gelap & Dramatis (Dark & Moody)</option>
+                                <option value="bright and airy product photography, high key lighting, pastel colors, soft focus, natural feel.">Cerah & Lapang (Bright & Airy)</option>
+                                
+                                <!-- GAYA BARU TAMBAHAN -->
+                                <option value="studio product shot with a splash of liquid, dynamic lighting, emphasizing texture, bright colors.">Gaya Studio (Dengan Splash/Tekstur Dinamis)</option>
+                                <option value="lifestyle product photo, set near a sunny window, soft diffused light, subtle shadows, focusing on aesthetic and usability.">Gaya Aesthetic (Pencahayaan Jendela)</option>
+                                <option value="high contrast, metallic sheen product photo, black background, rim lighting, sleek and powerful feel, suitable for technology/luxury.">High Contrast & Sleek (Untuk Teknologi)</option>
+                                
+                                <option value="custom">Gaya Kustom (Tulis Sendiri)</option>
+                            </select>
+
+                            <div id="custom-prompt-container" class="hidden mt-3">
+                                <label for="custom-prompt" class="block text-sm font-medium text-gray-700 mb-2">Tulis Gaya Kustom Anda:</label>
+                                <textarea id="custom-prompt" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150" placeholder="Contoh: 'dengan pencahayaan softbox, latar belakang marmer putih, ada percikan air.'"></textarea>
+                                <p class="text-sm text-gray-500 mt-2">Masukkan instruksi lengkap gaya yang Anda inginkan (latar belakang, pencahayaan, komposisi).</p>
+                            </div>
+                            
+                            <p id="style-description" class="text-sm text-gray-500 mt-2">Pilih gaya yang paling sesuai dengan produk Anda, atau buat sendiri.</p>
+                        </div>
+
+                        <!-- Pratinjau Foto Asli -->
+                        <div class="p-4 bg-white rounded-lg border border-gray-200">
+                            <h2 class="text-xl font-semibold text-gray-800 mb-3 border-b pb-2">Pratinjau Foto Asli</h2>
+                            <div id="original-image-preview-container" class="h-64 flex items-center justify-center bg-gray-100 rounded-lg">
+                                <p id="original-placeholder" class="text-gray-400">Belum ada foto yang diunggah.</p>
+                                <img id="original-image-preview" class="max-h-full max-w-full object-contain rounded-lg hidden" src="" alt="Pratinjau Foto Asli">
+                            </div>
+                        </div>
+
+                        <!-- TOMBOL GENERATE (DIPOSISIKAN SESUAI PERMINTAAN) -->
+                        <div class="mt-4">
+                            <button id="generate-btn" onclick="generateImage()" class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 transition duration-200 disabled:bg-blue-400 disabled:cursor-not-allowed flex items-center justify-center">
+                                <span id="btn-text"><i class="fas fa-magic mr-2"></i> Hasilkan 4 Varian Foto Profesional</span>
+                                <div id="loading-indicator" class="hidden loading-ring w-5 h-5 border-4 rounded-full border-solid"></div>
+                            </button>
+                            <p id="error-message" class="text-red-600 mt-3 text-sm text-center hidden font-medium"></p>
+                        </div>
+                    </div>
+
+                    <!-- KOLOM KANAN: Hasil Foto (4 Varian) -->
+                    <div class="space-y-6">
+                        <div class="p-4 bg-white rounded-lg border border-gray-200">
+                            <h2 class="text-xl font-semibold text-gray-800 mb-3 border-b pb-2">3. Hasil Foto Profesional (4 Varian Berbeda)</h2>
+                            
+                            <!-- Area Tampilan Gambar Hasil: 2x2 Grid -->
+                            <div id="results-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                                <!-- RESULT CARD 1-4 (Struktur tetap sama) -->
+                                <!-- Varian 1 -->
+                                <div class="result-card">
+                                    <div id="result-container-1" class="relative flex items-center justify-center bg-gray-100 rounded-lg h-56">
+                                        <p id="result-placeholder-1" class="text-gray-400 text-sm">Varian 1</p>
+                                        <img id="generated-image-1" class="max-h-full max-w-full object-contain rounded-lg hidden" src="" alt="Varian 1">
+                                    </div>
+                                    <div id="control-strip-1" class="flex justify-center space-x-6 mt-2 hidden">
+                                        <div class="relative group"><button onclick="openLightbox(1)" class="p-2 text-lg bg-blue-500 text-white rounded-full shadow-lg hover:bg-blue-600 transition duration-150" title="Pratinjau Foto Dalam Ukuran Penuh"><i class="fas fa-eye"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Pratinjau Penuh</span></div>
+                                        <div class="relative group"><button onclick="toggleEditForm(1)" class="p-2 text-lg bg-purple-500 text-white rounded-full shadow-lg hover:bg-purple-600 transition duration-150" title="Tampilkan/Sembunyikan Form Edit"><i class="fas fa-pencil-alt"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Edit Foto</span></div>
+                                        <div class="relative group"><button onclick="downloadImage(1)" class="p-2 text-lg bg-green-500 text-white rounded-full shadow-lg hover:bg-green-600 transition duration-150" title="Unduh Hasil Foto HD"><i class="fas fa-download"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Unduh HD</span></div>
+                                    </div>
+                                    <div id="edit-prompt-form-1" class="mt-4 p-3 bg-gray-100 rounded-lg shadow-inner hidden">
+                                        <h4 class="text-sm font-semibold text-gray-700 mb-2 flex justify-between items-center"><span>Instruksi Edit Varian 1</span><button onclick="toggleEditForm(1, true)" class="text-gray-500 hover:text-red-500 text-md"><i class="fas fa-times"></i></button></h4>
+                                        <textarea id="edit-prompt-1" rows="1" class="w-full p-2 text-sm border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500" placeholder="Contoh: 'Tambahkan pantulan air di permukaan.'"></textarea>
+                                        <button onclick="editImage(1)" class="w-full bg-purple-600 text-white text-sm font-bold py-1 mt-2 rounded-lg hover:bg-purple-700 transition duration-200 disabled:bg-purple-400 disabled:cursor-not-allowed flex items-center justify-center"><span id="edit-btn-text-1"><i class="fas fa-magic mr-1"></i> Terapkan Edit</span><div id="edit-loading-indicator-1" class="hidden loading-ring w-4 h-4 border-2 rounded-full border-solid"></div></button>
+                                        <p id="edit-error-message-1" class="text-red-600 mt-2 text-xs text-center hidden font-medium"></p>
+                                    </div>
+                                </div>
+                                <!-- Varian 2 -->
+                                <div class="result-card">
+                                    <div id="result-container-2" class="relative flex items-center justify-center bg-gray-100 rounded-lg h-56">
+                                        <p id="result-placeholder-2" class="text-gray-400 text-sm">Varian 2</p>
+                                        <img id="generated-image-2" class="max-h-full max-w-full object-contain rounded-lg hidden" src="" alt="Varian 2">
+                                    </div>
+                                    <div id="control-strip-2" class="flex justify-center space-x-6 mt-2 hidden">
+                                        <div class="relative group"><button onclick="openLightbox(2)" class="p-2 text-lg bg-blue-500 text-white rounded-full shadow-lg hover:bg-blue-600 transition duration-150" title="Pratinjau Foto Dalam Ukuran Penuh"><i class="fas fa-eye"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Pratinjau Penuh</span></div>
+                                        <div class="relative group"><button onclick="toggleEditForm(2)" class="p-2 text-lg bg-purple-500 text-white rounded-full shadow-lg hover:bg-purple-600 transition duration-150" title="Tampilkan/Sembunyikan Form Edit"><i class="fas fa-pencil-alt"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Edit Foto</span></div>
+                                        <div class="relative group"><button onclick="downloadImage(2)" class="p-2 text-lg bg-green-500 text-white rounded-full shadow-lg hover:bg-green-600 transition duration-150" title="Unduh Hasil Foto HD"><i class="fas fa-download"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Unduh HD</span></div>
+                                    </div>
+                                    <div id="edit-prompt-form-2" class="mt-4 p-3 bg-gray-100 rounded-lg shadow-inner hidden">
+                                        <h4 class="text-sm font-semibold text-gray-700 mb-2 flex justify-between items-center"><span>Instruksi Edit Varian 2</span><button onclick="toggleEditForm(2, true)" class="text-gray-500 hover:text-red-500 text-md"><i class="fas fa-times"></i></button></h4>
+                                        <textarea id="edit-prompt-2" rows="1" class="w-full p-2 text-sm border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500" placeholder="Contoh: 'Ubah latar belakang menjadi kayu gelap.'"></textarea>
+                                        <button onclick="editImage(2)" class="w-full bg-purple-600 text-white text-sm font-bold py-1 mt-2 rounded-lg hover:bg-purple-700 transition duration-200 disabled:bg-purple-400 disabled:cursor-not-allowed flex items-center justify-center"><span id="edit-btn-text-2"><i class="fas fa-magic mr-1"></i> Terapkan Edit</span><div id="edit-loading-indicator-2" class="hidden loading-ring w-4 h-4 border-2 rounded-full border-solid"></div></button>
+                                        <p id="edit-error-message-2" class="text-red-600 mt-2 text-xs text-center hidden font-medium"></p>
+                                    </div>
+                                </div>
+                                <!-- Varian 3 -->
+                                <div class="result-card">
+                                    <div id="result-container-3" class="relative flex items-center justify-center bg-gray-100 rounded-lg h-56">
+                                        <p id="result-placeholder-3" class="text-gray-400 text-sm">Varian 3</p>
+                                        <img id="generated-image-3" class="max-h-full max-w-full object-contain rounded-lg hidden" src="" alt="Varian 3">
+                                    </div>
+                                    <div id="control-strip-3" class="flex justify-center space-x-6 mt-2 hidden">
+                                        <div class="relative group"><button onclick="openLightbox(3)" class="p-2 text-lg bg-blue-500 text-white rounded-full shadow-lg hover:bg-blue-600 transition duration-150" title="Pratinjau Foto Dalam Ukuran Penuh"><i class="fas fa-eye"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Pratinjau Penuh</span></div>
+                                        <div class="relative group"><button onclick="toggleEditForm(3)" class="p-2 text-lg bg-purple-500 text-white rounded-full shadow-lg hover:bg-purple-600 transition duration-150" title="Tampilkan/Sembunyikan Form Edit"><i class="fas fa-pencil-alt"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Edit Foto</span></div>
+                                        <div class="relative group"><button onclick="downloadImage(3)" class="p-2 text-lg bg-green-500 text-white rounded-full shadow-lg hover:bg-green-600 transition duration-150" title="Unduh Hasil Foto HD"><i class="fas fa-download"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Unduh HD</span></div>
+                                    </div>
+                                    <div id="edit-prompt-form-3" class="mt-4 p-3 bg-gray-100 rounded-lg shadow-inner hidden">
+                                        <h4 class="text-sm font-semibold text-gray-700 mb-2 flex justify-between items-center"><span>Instruksi Edit Varian 3</span><button onclick="toggleEditForm(3, true)" class="text-gray-500 hover:text-red-500 text-md"><i class="fas fa-times"></i></button></h4>
+                                        <textarea id="edit-prompt-3" rows="1" class="w-full p-2 text-sm border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500" placeholder="Contoh: 'Ganti sudut pengambilan gambar menjadi dari atas.'"></textarea>
+                                        <button onclick="editImage(3)" class="w-full bg-purple-600 text-white text-sm font-bold py-1 mt-2 rounded-lg hover:bg-purple-700 transition duration-200 disabled:bg-purple-400 disabled:cursor-not-allowed flex items-center justify-center"><span id="edit-btn-text-3"><i class="fas fa-magic mr-1"></i> Terapkan Edit</span><div id="edit-loading-indicator-3" class="hidden loading-ring w-4 h-4 border-2 rounded-full border-solid"></div></button>
+                                        <p id="edit-error-message-3" class="text-red-600 mt-2 text-xs text-center hidden font-medium"></p>
+                                    </div>
+                                </div>
+                                <!-- Varian 4 -->
+                                <div class="result-card">
+                                    <div id="result-container-4" class="relative flex items-center justify-center bg-gray-100 rounded-lg h-56">
+                                        <p id="result-placeholder-4" class="text-gray-400 text-sm">Varian 4</p>
+                                        <img id="generated-image-4" class="max-h-full max-w-full object-contain rounded-lg hidden" src="" alt="Varian 4">
+                                    </div>
+                                    <div id="control-strip-4" class="flex justify-center space-x-6 mt-2 hidden">
+                                        <div class="relative group"><button onclick="openLightbox(4)" class="p-2 text-lg bg-blue-500 text-white rounded-full shadow-lg hover:bg-blue-600 transition duration-150" title="Pratinjau Foto Dalam Ukuran Penuh"><i class="fas fa-eye"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Pratinjau Penuh</span></div>
+                                        <div class="relative group"><button onclick="toggleEditForm(4)" class="p-2 text-lg bg-purple-500 text-white rounded-full shadow-lg hover:bg-purple-600 transition duration-150" title="Tampilkan/Sembunyikan Form Edit"><i class="fas fa-pencil-alt"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Edit Foto</span></div>
+                                        <div class="relative group"><button onclick="downloadImage(4)" class="p-2 text-lg bg-green-500 text-white rounded-full shadow-lg hover:bg-green-600 transition duration-150" title="Unduh Hasil Foto HD"><i class="fas fa-download"></i></button><span class="tooltip-text absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-700 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition duration-300">Unduh HD</span></div>
+                                    </div>
+                                    <div id="edit-prompt-form-4" class="mt-4 p-3 bg-gray-100 rounded-lg shadow-inner hidden">
+                                        <h4 class="text-sm font-semibold text-gray-700 mb-2 flex justify-between items-center"><span>Instruksi Edit Varian 4</span><button onclick="toggleEditForm(4, true)" class="text-gray-500 hover:text-red-500 text-md"><i class="fas fa-times"></i></button></h4>
+                                        <textarea id="edit-prompt-4" rows="1" class="w-full p-2 text-sm border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500" placeholder="Contoh: 'Terapkan filter vintage dan berikan bayangan yang lebih tajam.'"></textarea>
+                                        <button onclick="editImage(4)" class="w-full bg-purple-600 text-white text-sm font-bold py-1 mt-2 rounded-lg hover:bg-purple-700 transition duration-200 disabled:bg-purple-400 disabled:cursor-not-allowed flex items-center justify-center"><span id="edit-btn-text-4"><i class="fas fa-magic mr-1"></i> Terapkan Edit</span><div id="edit-loading-indicator-4" class="hidden loading-ring w-4 h-4 border-2 rounded-full border-solid"></div></button>
+                                        <p id="edit-error-message-4" class="text-red-600 mt-2 text-xs text-center hidden font-medium"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: ALAT TAMBAHAN (Placeholder) -->
+            <div id="tab-tools" class="tab-content hidden">
+                <div class="flex flex-col items-center justify-center p-12 bg-gray-50 border border-gray-200 rounded-xl shadow-lg">
+                    <i class="fas fa-lightbulb text-5xl text-yellow-500 mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-700 mb-4">Pemeriksa Kualitas Gambar (Fitur Mendatang)</h2>
+                    <p class="text-gray-600 text-center max-w-lg mb-6">
+                        Tab ini dapat digunakan untuk fitur tambahan seperti:
+                        <ul class="list-disc list-inside text-left mt-3 space-y-1">
+                            <li>Peningkatan resolusi gambar (*Upscaler*).</li>
+                            <li>Penghapus latar belakang otomatis (*Background Remover*).</li>
+                            <li>Analisis kualitas foto produk.</li>
+                        </ul>
+                    </p>
+                    <button class="bg-indigo-500 text-white font-semibold py-2 px-6 rounded-full hover:bg-indigo-600 transition duration-200">
+                        <i class="fas fa-rocket mr-2"></i> Ajukan Fitur Baru
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox/Modal Pratinjau Penuh -->
+    <div id="lightbox" class="fixed inset-0 bg-black bg-opacity-90 hidden z-50 flex items-center justify-center p-4" onclick="closeLightbox()">
+        <div class="max-w-4xl max-h-full bg-white rounded-lg overflow-hidden relative" onclick="event.stopPropagation()">
+            <button onclick="closeLightbox()" class="absolute top-4 right-4 text-white text-3xl font-bold p-2 bg-red-600 rounded-full hover:bg-red-700 transition duration-200" title="Tutup Pratinjau">
+                <i class="fas fa-times"></i>
+            </button>
+            <img id="lightbox-image" src="" alt="Pratinjau Foto Penuh" class="max-w-full max-h-screen object-contain p-8">
+            <p id="lightbox-caption" class="text-white text-center text-sm mb-4"></p>
+        </div>
+    </div>
+
+    <script type="module">
+        // Global variables for Firebase configuration (Required by the environment)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Initialization
+        let app;
+        let db;
+        let auth;
+        let userId = null;
+        let isAuthReady = false;
+
+        // --- State variables for the app (Updated for 4 simultaneous images) ---
+        let originalBase64Image = null; 
+        
+        // State array for 4 result images. Index 0-3 corresponds to Variant 1-4.
+        let latestGeneratedImages = [
+            { base64: null, isEditFormVisible: false },
+            { base64: null, isEditFormVisible: false },
+            { base64: null, isEditFormVisible: false },
+            { base64: null, isEditFormVisible: false },
+        ];
+        
+        const API_KEY = ""; // Key is managed by the environment
+        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent";
+
+        setLogLevel('debug'); // Enable Firestore logging
+
+        async function initializeFirebase() {
+            try {
+                if (Object.keys(firebaseConfig).length > 0) {
+                    app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            userId = user.uid;
+                            console.log("Authenticated user ID:", userId);
+                        } else {
+                            // Sign in anonymously if no token is available
+                            try {
+                                if (initialAuthToken) {
+                                    await signInWithCustomToken(auth, initialAuthToken);
+                                } else {
+                                    await signInAnonymously(auth);
+                                }
+                            } catch (error) {
+                                console.error("Firebase Auth Error:", error);
+                            }
+                        }
+                        isAuthReady = true;
+                    });
+                } else {
+                    console.log("Firebase config not available. Proceeding without full authentication features.");
+                    isAuthReady = true;
+                }
+            } catch (error) {
+                console.error("Error during Firebase setup:", error);
+            }
+        }
+
+        initializeFirebase();
+
+
+        // --- TAB SWITCHING LOGIC (NEW) ---
+        window.currentTab = 'generator'; // Default tab
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set initial state for the first tab
+            switchTab('generator');
+        });
+
+        window.switchTab = function(tabName) {
+            const tabs = document.querySelectorAll('.tab-content');
+            const buttons = document.querySelectorAll('.tab-button');
+            
+            tabs.forEach(tab => {
+                if (tab.id === `tab-${tabName}`) {
+                    tab.classList.remove('hidden');
+                } else {
+                    tab.classList.add('hidden');
+                }
+            });
+
+            buttons.forEach(button => {
+                if (button.id === `tab-button-${tabName}`) {
+                    button.classList.remove('text-gray-500', 'border-transparent');
+                    button.classList.add('text-blue-600', 'border-blue-500');
+                } else {
+                    button.classList.remove('text-blue-600', 'border-blue-500');
+                    button.classList.add('text-gray-500', 'border-transparent', 'hover:text-gray-700', 'hover:border-gray-300');
+                }
+            });
+
+            currentTab = tabName;
+        }
+
+
+        // --- Utility Functions ---
+
+        function getBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]); // Only need the base64 part
+                reader.onerror = error => reject(error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function fetchWithBackoff(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status === 429 && i < maxRetries - 1) {
+                        const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                        console.log(`Rate limit exceeded. Retrying in ${delay / 1000}s...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        continue;
+                    }
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(`API returned status ${response.status}: ${JSON.stringify(errorData)}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        throw error;
+                    }
+                }
+            }
+        }
+
+        // --- UI Handling ---
+
+        window.handleFileChange = async function(event) {
+            const file = event.target.files[0];
+            const preview = document.getElementById('original-image-preview');
+            const placeholder = document.getElementById('original-placeholder');
+            const errorMsg = document.getElementById('error-message');
+
+            // Reset UI and state for all 4 variants
+            latestGeneratedImages.forEach((_, index) => {
+                const idx = index + 1;
+                latestGeneratedImages[index].base64 = null;
+                document.getElementById(`generated-image-${idx}`).classList.add('hidden');
+                document.getElementById(`result-placeholder-${idx}`).classList.remove('hidden');
+                document.getElementById(`control-strip-${idx}`).classList.add('hidden');
+                document.getElementById(`edit-prompt-form-${idx}`).classList.add('hidden');
+                latestGeneratedImages[index].isEditFormVisible = false;
+                document.getElementById(`edit-error-message-${idx}`).classList.add('hidden');
+            });
+
+
+            if (file) {
+                if (file.size > 5 * 1024 * 1024) { // Max 5MB
+                    errorMsg.textContent = "Ukuran file terlalu besar. Maksimum 5MB.";
+                    errorMsg.classList.remove('hidden');
+                    preview.src = "";
+                    preview.classList.add('hidden');
+                    placeholder.classList.remove('hidden');
+                    originalBase64Image = null;
+                    return;
+                }
+                try {
+                    errorMsg.classList.add('hidden');
+                    preview.src = URL.createObjectURL(file);
+                    preview.classList.remove('hidden');
+                    placeholder.classList.add('hidden');
+                    originalBase64Image = await getBase64(file);
+                    console.log("Original image successfully converted to Base64.");
+                } catch (error) {
+                    errorMsg.textContent = "Gagal memproses file.";
+                    errorMsg.classList.remove('hidden');
+                    originalBase64Image = null;
+                }
+            }
+        }
+
+        window.updateStyleInput = function() {
+            const select = document.getElementById('style-select');
+            const customContainer = document.getElementById('custom-prompt-container');
+            if (select.value === 'custom') {
+                customContainer.classList.remove('hidden');
+            } else {
+                customContainer.classList.add('hidden');
+            }
+        }
+        
+        // Index parameter is 1-based (1, 2, 3, 4)
+        window.toggleEditForm = function(index, forceHide = false) {
+            const arrayIndex = index - 1;
+            const editForm = document.getElementById(`edit-prompt-form-${index}`);
+
+            if (arrayIndex >= 0 && arrayIndex < 4) {
+                if (forceHide || latestGeneratedImages[arrayIndex].isEditFormVisible) {
+                    editForm.classList.add('hidden');
+                    latestGeneratedImages[arrayIndex].isEditFormVisible = false;
+                } else {
+                    editForm.classList.remove('hidden');
+                    latestGeneratedImages[arrayIndex].isEditFormVisible = true;
+                }
+            }
+        }
+
+        // --- Lightbox Functions ---
+
+        window.openLightbox = function(index) {
+            const arrayIndex = index - 1;
+            const currentImageBase64 = latestGeneratedImages[arrayIndex].base64;
+            const lightbox = document.getElementById('lightbox');
+            const lightboxImage = document.getElementById('lightbox-image');
+            const lightboxCaption = document.getElementById('lightbox-caption');
+
+            if (currentImageBase64) {
+                const dataURL = `data:image/png;base64,${currentImageBase64}`;
+                lightboxImage.src = dataURL;
+                lightboxCaption.textContent = `Varian ${index}`;
+                lightbox.classList.remove('hidden');
+                
+                // Set the modal to display flex to ensure it's centered
+                lightbox.style.display = 'flex'; 
+            } else {
+                const errorMsg = document.getElementById(`edit-error-message-${index}`);
+                errorMsg.textContent = "Foto belum tersedia untuk pratinjau.";
+                errorMsg.classList.remove('hidden');
+            }
+        }
+
+        window.closeLightbox = function() {
+            document.getElementById('lightbox').classList.add('hidden');
+            document.getElementById('lightbox').style.display = 'none';
+        }
+
+        // --- Generation & Edit Logic ---
+        
+        // Index parameter is 1-based (1, 2, 3, 4)
+        function setLoading(index, isLoading, isEdit = false) {
+            const btn = document.getElementById('generate-btn'); // Only one main button
+            const editBtnText = document.getElementById(`edit-btn-text-${index}`);
+            const editLoadingIndicator = document.getElementById(`edit-loading-indicator-${index}`);
+            const resultPlaceholder = document.getElementById(`result-placeholder-${index}`);
+            
+            // Disable all download/edit/preview icons globally during generation, but only target the specific edit button during edit mode.
+            if (!isEdit) {
+                 btn.disabled = isLoading;
+                 document.querySelectorAll('[id^="control-strip-"]').forEach(strip => strip.querySelectorAll('button').forEach(b => b.disabled = isLoading));
+            } else {
+                editBtnText.parentElement.disabled = isLoading;
+                // Keep other variant controls disabled while one is being edited
+                document.querySelectorAll('[id^="control-strip-"]').forEach(strip => strip.querySelectorAll('button').forEach(b => b.disabled = isLoading));
+            }
+            
+            if (isLoading) {
+                if (isEdit) {
+                    editBtnText.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menerapkan Edit...';
+                    editLoadingIndicator.classList.remove('hidden');
+                    resultPlaceholder.textContent = `Sedang mengedit Varian ${index}... Mohon tunggu.`;
+                } else {
+                    // Update main button text only if primary generation is running
+                    if (index === 1) { 
+                        document.getElementById('btn-text').innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Sedang Menghasilkan Foto... (0/4)';
+                    }
+                    resultPlaceholder.textContent = `Sedang Menghasilkan Varian ${index}... Mohon tunggu.`;
+                }
+                document.getElementById(`generated-image-${index}`).classList.add('hidden');
+                document.getElementById(`result-placeholder-${index}`).classList.remove('hidden');
+            } else {
+                if (isEdit) {
+                    editBtnText.innerHTML = '<i class="fas fa-magic mr-1"></i> Terapkan Edit';
+                    editLoadingIndicator.classList.add('hidden');
+                } 
+                
+                // Re-enable controls if this is the end of an action (either edit or initial generation)
+                if (!isEdit) {
+                    // The main button text is updated when all 4 calls are complete in generateImage()
+                }
+            }
+        }
+
+        // Index parameter is 1-based (1, 2, 3, 4)
+        async function processImageGeneration(index, imageBase64, prompt, isEditMode = false) {
+            const currentErrorDisplay = document.getElementById(`edit-error-message-${isEditMode ? index : 0}`) || document.getElementById('error-message'); // Fallback to main error for initial gen
+            const controlStrip = document.getElementById(`control-strip-${index}`);
+            
+            setLoading(index, true, isEditMode);
+
+            try {
+                if (!imageBase64) {
+                    throw new Error("Tidak ada gambar untuk diproses.");
+                }
+
+                const payload = {
+                    contents: [
+                        {
+                            role: "user",
+                            parts: [
+                                { text: prompt },
+                                {
+                                    inlineData: {
+                                        mimeType: "image/png",
+                                        data: imageBase64
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    generationConfig: {
+                        responseModalities: ['TEXT', 'IMAGE']
+                    },
+                };
+
+                const response = await fetchWithBackoff(`${API_URL}?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+
+                if (!base64Data) {
+                    const errorDetails = result?.candidates?.[0]?.finishReason || "No image data returned from API.";
+                    throw new Error(`Gagal menghasilkan gambar. Detail: ${errorDetails}`);
+                }
+
+                const imageUrl = `data:image/png;base64,${base64Data}`;
+                const generatedImage = document.getElementById(`generated-image-${index}`);
+                const resultPlaceholder = document.getElementById(`result-placeholder-${index}`);
+
+                generatedImage.src = imageUrl;
+                generatedImage.classList.remove('hidden');
+                resultPlaceholder.classList.add('hidden');
+                currentErrorDisplay.classList.add('hidden');
+
+                // Update state
+                latestGeneratedImages[index - 1].base64 = base64Data; 
+                controlStrip.classList.remove('hidden'); // Show control icons
+
+                // If edit mode, hide the edit form after successful editing
+                if(isEditMode) {
+                    toggleEditForm(index, true);
+                }
+                return true;
+
+            } catch (error) {
+                console.error(`Image Generation Error Varian ${index}:`, error);
+                currentErrorDisplay.textContent = `Terjadi kesalahan pada Varian ${index}: ${error.message}`;
+                currentErrorDisplay.classList.remove('hidden');
+                document.getElementById(`generated-image-${index}`).classList.add('hidden');
+                document.getElementById(`result-placeholder-${index}`).classList.remove('hidden');
+                return false;
+            } finally {
+                setLoading(index, false, isEditMode);
+            }
+        }
+
+        window.generateImage = async function() {
+            if (!originalBase64Image) {
+                document.getElementById('error-message').textContent = "Harap unggah foto produk terlebih dahulu.";
+                document.getElementById('error-message').classList.remove('hidden');
+                return;
+            }
+            
+            const styleSelect = document.getElementById('style-select').value;
+            let stylePrompt = '';
+
+            if (styleSelect === 'custom') {
+                stylePrompt = document.getElementById('custom-prompt').value.trim();
+            } else if (styleSelect !== '') {
+                stylePrompt = styleSelect;
+            }
+            
+            if (!stylePrompt) {
+                // Fallback to a clean default style if none is selected
+                stylePrompt = 'minimalist product photo on a solid color background with soft shadows, high key lighting, focus on detail.';
+            }
+
+            const baseQuery = `Conceptualize and generate a brand new, highly aesthetic, professional product photograph for e-commerce based on the uploaded item. Use the uploaded image only to infer the product's shape, color, and texture. Improve the composition and environment to be visually striking and market-ready. Apply the following style: "${stylePrompt}"`;
+
+            // Sequential generation for 4 distinct poses/variants
+            const variantPrompts = [
+                baseQuery + ". Focus on a simple, centered composition.",
+                baseQuery + ". Focus on a dramatic angle, possibly a close-up or macro perspective.",
+                baseQuery + ". Focus on incorporating a subtle background prop or environmental context to enrich the scene.",
+                baseQuery + ". Focus on a unique lighting setup, such as strong side lighting or backlighting, to create visual depth and a different perspective.",
+            ];
+            
+            document.getElementById('generate-btn').disabled = true;
+            document.getElementById('error-message').classList.add('hidden');
+            let completedCount = 0;
+
+            for (let i = 0; i < 4; i++) {
+                const index = i + 1; // 1-based index
+                document.getElementById('btn-text').innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Sedang Menghasilkan Foto... (${completedCount}/4)`;
+                const success = await processImageGeneration(index, originalBase64Image, variantPrompts[i], false);
+                if (success) {
+                    completedCount++;
+                }
+            }
+
+            document.getElementById('generate-btn').disabled = false;
+            document.getElementById('btn-text').innerHTML = `<i class="fas fa-magic mr-2"></i> Hasilkan 4 Varian Foto Profesional`;
+        }
+
+        // Index parameter is 1-based (1, 2, 3, 4)
+        window.editImage = async function(index) {
+            const arrayIndex = index - 1;
+            const currentImageBase64 = latestGeneratedImages[arrayIndex].base64;
+            
+            if (!currentImageBase64) {
+                document.getElementById(`edit-error-message-${index}`).textContent = "Tidak ada foto untuk diedit.";
+                document.getElementById(`edit-error-message-${index}`).classList.remove('hidden');
+                return;
+            }
+
+            const editPromptElement = document.getElementById(`edit-prompt-${index}`);
+            const editPrompt = editPromptElement.value.trim();
+            
+            if (!editPrompt) {
+                document.getElementById(`edit-error-message-${index}`).textContent = "Harap masukkan instruksi edit.";
+                document.getElementById(`edit-error-message-${index}`).classList.remove('hidden');
+                return;
+            }
+
+            const editUserQuery = `Using the current generated product image, apply the following edits to improve it: "${editPrompt}". Focus on refining details, changing background elements, or adjusting specific aspects as requested, while maintaining the product's integrity and a professional aesthetic.`;
+
+            // Process edit using the last generated image
+            await processImageGeneration(index, currentImageBase64, editUserQuery, true); 
+        }
+
+        // Index parameter is 1-based (1, 2, 3, 4)
+        window.downloadImage = function(index) {
+            const arrayIndex = index - 1;
+            const currentImageBase64 = latestGeneratedImages[arrayIndex].base64;
+            const errorMsg = document.getElementById(`edit-error-message-${index}`);
+
+            if (!currentImageBase64) {
+                errorMsg.textContent = "Tidak ada foto yang dihasilkan untuk diunduh.";
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+            
+            errorMsg.classList.add('hidden');
+
+            try {
+                const dataURL = `data:image/png;base64,${currentImageBase64}`;
+                const a = document.createElement('a');
+                a.href = dataURL;
+                a.download = `foto_produk_ai_varian_${index}_${new Date().getTime()}.png`;
+                
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+            } catch (error) {
+                console.error("Download Error:", error);
+                errorMsg.textContent = `Gagal mengunduh gambar: ${error.message}`;
+                errorMsg.classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
